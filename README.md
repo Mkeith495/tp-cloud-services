@@ -1,5 +1,7 @@
 # TP Cloud Services — Next.js / MongoDB Atlas / TMDB / Redis (Upstash)
 
+[![pipeline status](https://gitlab.com/maxencekeithetem-group/tp-cloud-services/badges/main/pipeline.svg)](https://gitlab.com/maxencekeithetem-group/tp-cloud-services/-/pipelines?ref=main)
+
 Projet full-stack Next.js (App Router) réalisé dans le cadre d'un TP Cloud.
 
 Ce dépôt est **en cours de réalisation** : certaines améliorations, exercices et finitions pourront être ajoutés au fil du temps.
