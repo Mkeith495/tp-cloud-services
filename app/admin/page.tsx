@@ -5,12 +5,23 @@
 import { useState, useEffect, useCallback } from 'react'
 
 // Types pour les résultats de health check
+interface PipelineInfo {
+  id: number
+  status: string
+  ref: string
+  sha: string
+  created_at: string
+  updated_at: string
+  web_url: string
+}
+
 interface HealthResult {
   status: 'ok' | 'error' | 'loading'
   service: string
   message: string
   latency_ms?: number
   database?: string
+  pipeline?: PipelineInfo
 }
 
 // Composant carte d'un service
@@ -45,11 +56,78 @@ function ServiceCard({ result }: { result: HealthResult }) {
   )
 }
 
+function GitlabCard({ result }: { result: HealthResult }) {
+  const isOk = result.status === 'ok'
+  const isLoading = result.status === 'loading'
+  const pipeline = result.pipeline
+
+  const statusColor: Record<string, string> = {
+    success: 'text-green-700 bg-green-100',
+    failed: 'text-red-700 bg-red-100',
+    running: 'text-blue-700 bg-blue-100',
+    pending: 'text-yellow-700 bg-yellow-100',
+    canceled: 'text-gray-700 bg-gray-100',
+  }
+
+  return (
+    <div className={`rounded-xl border p-5 shadow-sm transition-all ${
+      isLoading ? 'border-gray-200 bg-gray-50' :
+      isOk ? 'border-green-200 bg-green-50' : 'border-red-200 bg-red-50'
+    }`}>
+      <div className="flex items-center justify-between mb-3">
+        <h3 className="font-semibold text-gray-800 uppercase text-sm tracking-wide">
+          GitLab CI/CD
+        </h3>
+        <span className={`text-xs font-bold px-2 py-1 rounded-full ${
+          isLoading ? 'bg-gray-200 text-gray-600' :
+          isOk ? 'bg-green-200 text-green-800' : 'bg-red-200 text-red-800'
+        }`}>
+          {isLoading ? '...' : isOk ? '✅ OK' : '❌ ERREUR'}
+        </span>
+      </div>
+
+      {pipeline ? (
+        <div className="space-y-2">
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${
+              statusColor[pipeline.status] ?? 'text-gray-700 bg-gray-100'
+            }`}>
+              {pipeline.status}
+            </span>
+            <span className="text-xs text-gray-500">
+              branche : <strong>{pipeline.ref}</strong>
+            </span>
+            <span className="text-xs text-gray-400 font-mono">{pipeline.sha}</span>
+          </div>
+          <p className="text-xs text-gray-400">
+            Mis à jour le {new Date(pipeline.updated_at).toLocaleString('fr-FR')}
+          </p>
+          <a
+            href={pipeline.web_url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-block text-xs text-blue-600 hover:underline mt-1"
+          >
+            Voir le pipeline dans GitLab
+          </a>
+        </div>
+      ) : (
+        <p className="text-sm text-gray-600">{result.message}</p>
+      )}
+
+      {result.latency_ms !== undefined && (
+        <p className="text-xs text-gray-400 mt-2">Latence : {result.latency_ms} ms</p>
+      )}
+    </div>
+  )
+}
+
 export default function AdminPage() {
   const [results, setResults] = useState<HealthResult[]>([
     { status: 'loading', service: 'mongodb', message: 'Vérification en cours...' },
     { status: 'loading', service: 'tmdb', message: 'Vérification en cours...' },
     { status: 'loading', service: 'redis', message: 'Vérification en cours...' },
+    { status: 'loading', service: 'gitlab', message: 'Vérification en cours...' },
   ])
   const [lastCheck, setLastCheck] = useState<string>('')
 
@@ -58,15 +136,17 @@ export default function AdminPage() {
       { status: 'loading', service: 'mongodb', message: 'Vérification en cours...' },
       { status: 'loading', service: 'tmdb', message: 'Vérification en cours...' },
       { status: 'loading', service: 'redis', message: 'Vérification en cours...' },
+      { status: 'loading', service: 'gitlab', message: 'Vérification en cours...' },
     ])
 
     const checks = await Promise.allSettled([
       fetch('/api/health/mongodb').then(r => r.json()),
       fetch('/api/health/tmdb').then(r => r.json()),
       fetch('/api/health/redis').then(r => r.json()),
+      fetch('/api/health/gitlab').then(r => r.json()),
     ])
 
-    const services = ['mongodb', 'tmdb', 'redis']
+    const services = ['mongodb', 'tmdb', 'redis', 'gitlab']
     setResults(
       checks.map((result, i) =>
         result.status === 'fulfilled'
@@ -80,7 +160,10 @@ export default function AdminPage() {
 
   // Lancement au montage du composant
   useEffect(() => {
-    runHealthChecks()
+    const init = async () => {
+      await runHealthChecks()
+    }
+    init()
   }, [runHealthChecks])
 
   return (
@@ -103,7 +186,9 @@ export default function AdminPage() {
 
         <div className="grid gap-4">
           {results.map(result => (
-            <ServiceCard key={result.service} result={result} />
+            result.service === 'gitlab'
+              ? <GitlabCard key={result.service} result={result} />
+              : <ServiceCard key={result.service} result={result} />
           ))}
         </div>
       </div>

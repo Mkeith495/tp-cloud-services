@@ -2,6 +2,7 @@
 
 'use client'
 
+import Image from 'next/image'
 import { useState, useEffect, useCallback } from 'react'
 import { getPosterUrl, type TMDBMovie } from '@/lib/tmdb-shared'
 
@@ -27,14 +28,16 @@ function MovieCard({
   return (
     <div className="bg-white rounded-xl shadow overflow-hidden flex flex-col">
       {movie.poster_path ? (
-        <img
+        <Image
           src={getPosterUrl(movie.poster_path)}
           alt={movie.title}
+          width={500}
+          height={224}
           className="w-full h-56 object-cover"
         />
       ) : (
         <div className="w-full h-56 bg-gray-200 flex items-center justify-center text-gray-400">
-          Pas d'affiche
+          Pas d&apos;affiche
         </div>
       )}
       <div className="p-3 flex flex-col flex-1">
@@ -70,13 +73,15 @@ function FavoriteCard({
   return (
     <div className="bg-white rounded-xl shadow overflow-hidden flex gap-3 p-3">
       {favorite.posterPath ? (
-        <img
+        <Image
           src={getPosterUrl(favorite.posterPath)}
           alt={favorite.title}
-          className="w-16 h-24 object-cover rounded-lg flex-shrink-0"
+          width={64}
+          height={96}
+          className="w-16 h-24 object-cover rounded-lg shrink-0"
         />
       ) : (
-        <div className="w-16 h-24 bg-gray-200 rounded-lg flex-shrink-0" />
+        <div className="w-16 h-24 bg-gray-200 rounded-lg shrink-0" />
       )}
       <div className="flex flex-col flex-1 min-w-0">
         <h3 className="font-semibold text-sm line-clamp-1">{favorite.title}</h3>
@@ -125,13 +130,15 @@ export default function MoviesPage() {
   }, [])
 
   useEffect(() => {
-    loadFavorites()
+    const init = async () => {
+      await loadFavorites()
 
-    fetch('/api/movies')
-      .then(r => r.json())
-      .then(data => {
-        if (data.success) setMovies(data.data.results)
-      })
+      const res = await fetch('/api/movies')
+      const data = await res.json()
+      if (data.success) setMovies(data.data.results)
+    }
+
+    init()
   }, [loadFavorites])
 
   const handleSearch = async (e: React.FormEvent) => {
@@ -240,7 +247,7 @@ export default function MoviesPage() {
             </div>
           </div>
 
-          <div className="w-72 flex-shrink-0">
+          <div className="w-72 shrink-0">
             <h2 className="font-semibold text-gray-700 mb-3">⭐ Mes favoris ({favorites.length})</h2>
             {favorites.length === 0 ? (
               <p className="text-sm text-gray-400 text-center py-8">Aucun favori pour le moment</p>
@@ -286,13 +293,15 @@ export default function MoviesPage() {
             ) : selectedFavorite ? (
               <div className="flex gap-4">
                 {selectedFavorite.posterPath ? (
-                  <img
+                  <Image
                     src={getPosterUrl(selectedFavorite.posterPath)}
                     alt={selectedFavorite.title}
-                    className="w-28 h-40 object-cover rounded-lg flex-shrink-0"
+                    width={112}
+                    height={160}
+                    className="w-28 h-40 object-cover rounded-lg shrink-0"
                   />
                 ) : (
-                  <div className="w-28 h-40 bg-gray-200 rounded-lg flex-shrink-0" />
+                  <div className="w-28 h-40 bg-gray-200 rounded-lg shrink-0" />
                 )}
                 <div className="min-w-0">
                   <h4 className="font-semibold text-gray-900 mb-1 line-clamp-2">
