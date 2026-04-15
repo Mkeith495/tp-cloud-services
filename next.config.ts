@@ -24,7 +24,7 @@ export default withSentryConfig(nextConfig, {
   tunnelRoute: '/monitoring',
 
   sourcemaps: {
-    filesToDeleteAfterUpload: ['.next/static/**/*.map'],
+    deleteSourcemapsAfterUpload: true,
   },
 
   disableLogger: true,
