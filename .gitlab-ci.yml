@@ -4,6 +4,8 @@ stages:
   - lint
   - typecheck
   - build
+  - security
+  - deploy
 
 default:
   image: node:20-alpine
@@ -18,7 +20,7 @@ cache:
 lint:
   stage: lint
   before_script:
-    - npm ci --prefer-offline
+    - npm ci --prefer-offline --legacy-peer-deps
   script:
     - npm run lint
   rules:
@@ -28,7 +30,7 @@ lint:
 typecheck:
   stage: typecheck
   before_script:
-    - npm ci --prefer-offline
+    - npm ci --prefer-offline --legacy-peer-deps
   script:
     - npm run typecheck
   rules:
@@ -38,7 +40,7 @@ typecheck:
 build:
   stage: build
   before_script:
-    - npm ci --prefer-offline
+    - npm ci --prefer-offline --legacy-peer-deps
   script:
     - npm run build
   artifacts:
@@ -48,3 +50,42 @@ build:
   rules:
     - if: '$CI_PIPELINE_SOURCE == "push"'
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+
+security:snyk:
+  stage: security
+  before_script:
+    - npm ci --prefer-offline --legacy-peer-deps
+    - npm install -g snyk
+  script:
+    - snyk test --severity-threshold=high
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+    - if: '$CI_COMMIT_BRANCH == "develop"'
+  allow_failure: true
+
+deploy:preview:
+  stage: deploy
+  before_script:
+    - npm install -g vercel
+  script:
+    - vercel deploy --token=$VERCEL_TOKEN --yes
+  environment:
+    name: preview
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "develop"'
+
+deploy:production:
+  stage: deploy
+  before_script:
+    - npm install -g vercel
+    - npm install -g @sentry/cli
+  script:
+    - vercel deploy --prod --token=$VERCEL_TOKEN --yes
+    - sentry-cli releases new $CI_COMMIT_SHORT_SHA
+    - sentry-cli releases set-commits $CI_COMMIT_SHORT_SHA --auto
+    - sentry-cli releases finalize $CI_COMMIT_SHORT_SHA
+    - sentry-cli releases deploys $CI_COMMIT_SHORT_SHA new -e production
+  environment:
+    name: production
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
