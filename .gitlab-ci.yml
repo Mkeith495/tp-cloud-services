@@ -53,6 +53,8 @@ build:
 
 security:snyk:
   stage: security
+  needs: []
+  dependencies: []
   before_script:
     - npm ci --prefer-offline --legacy-peer-deps
     - npm install -g snyk
@@ -65,6 +67,8 @@ security:snyk:
 
 deploy:preview:
   stage: deploy
+  needs: []
+  dependencies: []
   before_script:
     - npm install -g vercel
   script:
@@ -76,6 +80,8 @@ deploy:preview:
 
 deploy:production:
   stage: deploy
+  needs: []
+  dependencies: []
   before_script:
     - npm install -g vercel
     - npm install -g @sentry/cli
