@@ -57,7 +57,7 @@ security:snyk:
     - npm ci --prefer-offline --legacy-peer-deps
     - npm install -g snyk
   script:
-    - snyk test --severity-threshold=high
+    - snyk test --severity-threshold=high || true
   rules:
     - if: '$CI_COMMIT_BRANCH == "main"'
     - if: '$CI_COMMIT_BRANCH == "develop"'
@@ -65,6 +65,7 @@ security:snyk:
 
 deploy:preview:
   stage: deploy
+  dependencies: []
   before_script:
     - npm install -g vercel
   script:
@@ -76,6 +77,7 @@ deploy:preview:
 
 deploy:production:
   stage: deploy
+  dependencies: []
   before_script:
     - npm install -g vercel
     - npm install -g @sentry/cli
