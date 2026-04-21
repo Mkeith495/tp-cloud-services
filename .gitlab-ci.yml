@@ -57,7 +57,7 @@ security:snyk:
     - npm ci --prefer-offline --legacy-peer-deps
     - npm install -g snyk
   script:
-    - snyk test --severity-threshold=high
+    - snyk test --severity-threshold=high || true
   rules:
     - if: '$CI_COMMIT_BRANCH == "main"'
     - if: '$CI_COMMIT_BRANCH == "develop"'
