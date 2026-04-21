@@ -22,6 +22,7 @@ interface HealthResult {
   latency_ms?: number
   database?: string
   pipeline?: PipelineInfo
+  environment?: string
 }
 
 // Composant carte d'un service
@@ -122,12 +123,49 @@ function GitlabCard({ result }: { result: HealthResult }) {
   )
 }
 
+function SentryCard({ result }: { result: HealthResult }) {
+  const isOk = result.status === 'ok'
+  const isLoading = result.status === 'loading'
+
+  return (
+    <div className={`rounded-xl border p-5 shadow-sm transition-all ${
+      isLoading ? 'border-gray-200 bg-gray-50' :
+      isOk ? 'border-green-200 bg-green-50' : 'border-red-200 bg-red-50'
+    }`}>
+      <div className="flex items-center justify-between mb-3">
+        <h3 className="font-semibold text-gray-800 uppercase text-sm tracking-wide">
+          Sentry
+        </h3>
+        <span className={`text-xs font-bold px-2 py-1 rounded-full ${
+          isLoading ? 'bg-gray-200 text-gray-600' :
+          isOk ? 'bg-green-200 text-green-800' : 'bg-red-200 text-red-800'
+        }`}>
+          {isLoading ? '...' : isOk ? '✅ OK' : '❌ ERREUR'}
+        </span>
+      </div>
+
+      <p className="text-sm text-gray-600">{result.message}</p>
+
+      {result.environment && (
+        <span className="inline-block mt-2 text-xs font-medium px-2 py-0.5 rounded-full bg-purple-100 text-purple-700">
+          env : {result.environment}
+        </span>
+      )}
+
+      {result.latency_ms !== undefined && (
+        <p className="text-xs text-gray-400 mt-2">Latence : {result.latency_ms} ms</p>
+      )}
+    </div>
+  )
+}
+
 export default function AdminPage() {
   const [results, setResults] = useState<HealthResult[]>([
     { status: 'loading', service: 'mongodb', message: 'Vérification en cours...' },
     { status: 'loading', service: 'tmdb', message: 'Vérification en cours...' },
     { status: 'loading', service: 'redis', message: 'Vérification en cours...' },
     { status: 'loading', service: 'gitlab', message: 'Vérification en cours...' },
+    { status: 'loading', service: 'sentry', message: 'Vérification en cours...' },
   ])
   const [lastCheck, setLastCheck] = useState<string>('')
 
@@ -137,6 +175,7 @@ export default function AdminPage() {
       { status: 'loading', service: 'tmdb', message: 'Vérification en cours...' },
       { status: 'loading', service: 'redis', message: 'Vérification en cours...' },
       { status: 'loading', service: 'gitlab', message: 'Vérification en cours...' },
+      { status: 'loading', service: 'sentry', message: 'Vérification en cours...' },
     ])
 
     const checks = await Promise.allSettled([
@@ -144,9 +183,10 @@ export default function AdminPage() {
       fetch('/api/health/tmdb').then(r => r.json()),
       fetch('/api/health/redis').then(r => r.json()),
       fetch('/api/health/gitlab').then(r => r.json()),
+      fetch('/api/health/sentry').then(r => r.json()),
     ])
 
-    const services = ['mongodb', 'tmdb', 'redis', 'gitlab']
+    const services = ['mongodb', 'tmdb', 'redis', 'gitlab', 'sentry']
     setResults(
       checks.map((result, i) =>
         result.status === 'fulfilled'
@@ -188,7 +228,9 @@ export default function AdminPage() {
           {results.map(result => (
             result.service === 'gitlab'
               ? <GitlabCard key={result.service} result={result} />
-              : <ServiceCard key={result.service} result={result} />
+              : result.service === 'sentry'
+                ? <SentryCard key={result.service} result={result} />
+                : <ServiceCard key={result.service} result={result} />
           ))}
         </div>
       </div>
