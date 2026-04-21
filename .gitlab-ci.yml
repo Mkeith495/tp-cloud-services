@@ -80,13 +80,19 @@ deploy:production:
   dependencies: []
   before_script:
     - npm install -g vercel
-    - npm install -g @sentry/cli
   script:
-    - vercel deploy --prod --token=$VERCEL_TOKEN --yes
-    - sentry-cli releases new $CI_COMMIT_SHORT_SHA
-    - sentry-cli releases set-commits $CI_COMMIT_SHORT_SHA --auto
-    - sentry-cli releases finalize $CI_COMMIT_SHORT_SHA
-    - sentry-cli releases deploys $CI_COMMIT_SHORT_SHA new -e production
+    - vercel deploy --prod --token="$VERCEL_TOKEN" --yes --logs --debug --build-env npm_config_legacy_peer_deps=true
+    - |
+      SENTRY_AUTH_TOKEN_STRIPPED="$(echo "$SENTRY_AUTH_TOKEN" | tr -d '[:space:]')"
+      if [ -n "$SENTRY_AUTH_TOKEN_STRIPPED" ] && [ -n "$SENTRY_ORG" ] && [ -n "$SENTRY_PROJECT" ]; then
+        npm install -g @sentry/cli || true
+        sentry-cli releases new "$CI_COMMIT_SHORT_SHA" || true
+        sentry-cli releases set-commits "$CI_COMMIT_SHORT_SHA" --auto || true
+        sentry-cli releases finalize "$CI_COMMIT_SHORT_SHA" || true
+        sentry-cli releases deploys "$CI_COMMIT_SHORT_SHA" new -e production || true
+      else
+        echo "Skipping Sentry release (Sentry not configured)"
+      fi
   environment:
     name: production
   rules:
